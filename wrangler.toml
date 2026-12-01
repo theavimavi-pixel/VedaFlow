@@ -1,0 +1,20 @@
+name = "vedaflow"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[vars]
+ENVIRONMENT = "production"
+# Text generation is fixed to Gemini 3.8 Flash in the Worker.
+GEMINI_TTS_MODEL = "gemini-3.8-flash-tts"
+# Set this to the exact public origin, e.g. https://vedaflow.example
+ALLOWED_ORIGIN = "https://REPLACE-WITH-YOUR-DOMAIN"
+TURNSTILE_SITE_KEY = "REPLACE-WITH-YOUR-TURNSTILE-SITE-KEY"
+
+[observability]
+enabled = true

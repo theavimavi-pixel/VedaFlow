@@ -1,0 +1,17 @@
+{
+  "name": "vedaflow-production",
+  "private": true,
+  "version": "1.0.0",
+  "description": "VedaFlow static frontend and Cloudflare Worker API",
+  "scripts": {
+    "build:css": "tailwindcss -i ./src/tailwind.css -o ./public/assets/app.css --minify",
+    "build": "npm run build:css",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.4.21",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^3.4.17",
+    "wrangler": "^4.48.0"
+  }
+}

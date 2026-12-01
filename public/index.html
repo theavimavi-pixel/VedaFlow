@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="hi" class="scroll-smooth dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>वेदाफ्लो (VedaFlow) — प्राचीन भारतीय ग्रंथ एवं श्लोक विश्लेषक</title>
+
+    <!-- Safe localStorage Polyfill for Sandboxed Contexts -->
+    <script>
+try {
+    localStorage.getItem("__test");
+}
+catch (e) {
+    var _mem = {};
+    Object.defineProperty(window, "localStorage", {
+        configurable: true,
+        value: {
+            getItem: function (k) { return k in _mem ? _mem[k] : null; },
+            setItem: function (k, v) { _mem[k] = String(v); },
+            removeItem: function (k) { delete _mem[k]; },
+            clear: function () { _mem = {}; }
+        }
+    });
+}
+// Prevent theme flash (FOUC): default to futuristic dark unless user explicitly chose light
+(function () {
+    try {
+        var t = localStorage.getItem("arshabodh_theme");
+        if (t === "light") {
+            document.documentElement.classList.remove("dark");
+        }
+        else {
+            document.documentElement.classList.add("dark");
+        }
+    }
+    catch (e) { }
+})();
+    </script>
+
+    <!-- Google Fonts: Noto Serif Devanagari, Noto Serif (IAST diacritics), Cormorant Garamond, Inter, Rajdhani -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,400;0,600;1,400;1,600&family=Noto+Serif+Devanagari:wght@400;500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Cloudflare Turnstile: invisible bot/abuse protection; site key is supplied by the Worker. -->
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+
+    <!-- Production Tailwind stylesheet (compiled locally; no runtime CDN dependency). -->
+    <link rel="stylesheet" href="/assets/app.css">
+
+    <style>
+/*==================== FUTURISTIC AMBIENT BACKGROUND (iOS-SAFE GPU LAYER) ====================*/
+
+:root {
+    --neb-a: .12;
+    --neb-b: .08;
+    --neb-c: .05;
+}
+.dark {
+    --neb-a: .30;
+    --neb-b: .17;
+    --neb-c: .10;
+}
+body {
+    position: relative;
+    isolation: isolate;
+}
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-size: auto, auto, auto, 44px 44px, 44px 44px;
+    background-image: radial-gradient(60vmax 40vmax at 10% -5%, rgba(139, 92, 246, var(--neb-a)), transparent 60%),
+                radial-gradient(50vmax 40vmax at 100% 25%, rgba(34, 211, 238, var(--neb-b)), transparent 60%),
+                radial-gradient(45vmax 30vmax at 50% 110%, rgba(246, 196, 83, var(--neb-c)), transparent 60%),
+                linear-gradient(rgba(34, 211, 238, .05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(34, 211, 238, .05) 1px, transparent 1px);
+    will-change: transform;
+}
+
+/*==================== THEME-AWARE SCROLLBAR ====================*/
+
+::-webkit-scrollbar {
+    width: 10px;
+}
+::-webkit-scrollbar-track {
+    background: #E8ECFF;
+}
+html.dark ::-webkit-scrollbar-track {
+    background: #050714;
+}
+::-webkit-scrollbar-thumb {
+    background: linear-gradient(#8B5CF6, #22D3EE);
+    border-radius: 8px;
+}
+
+/*==================== ANIMATIONS & TYPOGRAPHY ====================*/
+
+@keyframes fadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-fade-up {
+    animation: fadeUp 0.45s ease-out forwards;
+}
+header.sticky {
+    box-shadow: 0 10px 40px -18px rgba(139, 92, 246, .55);
+}
+header.sticky::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #22D3EE, #8B5CF6, #F6C453, transparent);
+}
+header h1, main > section:first-of-type h2, .fx {
+    font-family: 'Rajdhani', 'Noto Serif Devanagari', sans-serif;
+    letter-spacing: .02em;
+}
+.font-iast {
+    font-family: 'Noto Serif', 'Cormorant Garamond', Georgia, serif !important;
+}
+.dark header h1 {
+    background: linear-gradient(90deg, #FFE9A8, #F6C453 60%, #FFB347);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent !important;
+}
+.dark main [class*=rounded-3xl] {
+    border-color: rgba(139, 92, 246, .3);
+    box-shadow: 0 0 0 1px rgba(34, 211, 238, .05), 0 18px 50px -24px rgba(139, 92, 246, .5);
+}
+.dark main > section:nth-of-type(2) {
+    background: linear-gradient(160deg, rgba(20, 26, 72, .82), rgba(8, 11, 36, .88));
+}
+[class*=bg-saffron-6] {
+    box-shadow: 0 0 20px -4px rgba(139, 92, 246, .65);
+}
+#analyzeBtn {
+    box-shadow: 0 0 30px -6px rgba(34, 211, 238, .65);
+}
+#analyzeBtn:hover:not(:disabled) {
+    box-shadow: 0 0 42px -4px rgba(139, 92, 246, .95);
+}
+#scriptureInput:focus {
+    box-shadow: 0 0 0 2px rgba(34, 211, 238, .45), 0 0 30px -8px rgba(34, 211, 238, .6);
+}
+.credit-name {
+    background: linear-gradient(90deg, #22D3EE, #8B5CF6, #F6C453, #22D3EE);
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-weight: 700;
+    letter-spacing: .06em;
+    animation: shine 6s linear infinite;
+}
+
+@keyframes shine {
+    to {
+        background-position: 300% 0;
+    }
+}
+
+#who {
+    padding: .35rem .75rem;
+    border-radius: 999px;
+    font: 600 .85rem 'Rajdhani', 'Noto Serif Devanagari', sans-serif;
+    border: 1px solid rgba(139, 92, 246, .4);
+    color: #5B21B6;
+    background: rgba(139, 92, 246, .08);
+    max-width: 112px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color .2s, box-shadow .2s;
+}
+.dark #who {
+    border-color: rgba(34, 211, 238, .4);
+    color: #22D3EE;
+    background: rgba(34, 211, 238, .08);
+}
+#who:hover {
+    border-color: #22D3EE;
+    box-shadow: 0 0 16px -4px rgba(34, 211, 238, .65);
+}
+#who:empty {
+    display: none;
+}
+
+@media (min-width: 640px) {
+    #who {
+        max-width: 165px;
+    }
+}
+
+/*==================== COSMIC INTRO OVERLAY ====================*/
+
+html.lk, html.lk body {
+    overflow: hidden;
+}
+#intro {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: #050714;
+    color: #EEF0FF;
+    font-family: 'Rajdhani', 'Noto Serif Devanagari', sans-serif;
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    transition: opacity .8s, transform .8s;
+}
+#intro.hidden-intro {
+    display: none;
+}
+#intro.out {
+    opacity: 0;
+    transform: scale(1.05);
+    pointer-events: none;
+}
+#stars {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+.nebula {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    background: radial-gradient(45vmax 35vmax at 20% 30%, rgba(139, 92, 246, .35), transparent 65%),
+                radial-gradient(40vmax 30vmax at 80% 70%, rgba(34, 211, 238, .25), transparent 65%);
+    animation: drift 14s ease-in-out infinite alternate;
+}
+
+@keyframes drift {
+    to {
+        transform: translate(-3%, 2%) scale(1.08);
+    }
+}
+
+#intro.warp::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle, #fff, rgba(139, 92, 246, .6) 40%, transparent 70%);
+    opacity: 0;
+    animation: flash 1.2s;
+}
+
+@keyframes flash {
+    0% {
+        opacity: 0;
+    }
+    55% {
+        opacity: .85;
+    }
+    100% {
+        opacity: 0;
+    }
+}
+
+#skipIntroBtn {
+    position: fixed;
+    top: max(1rem, env(safe-area-inset-top));
+    right: max(1rem, env(safe-area-inset-right));
+    z-index: 10;
+    padding: .4rem .95rem;
+    border-radius: 999px;
+    font: 600 .9rem 'Rajdhani', sans-serif;
+    color: #CFFAFE;
+    background: rgba(12, 16, 52, .65);
+    border: 1px solid rgba(34, 211, 238, .4);
+    backdrop-filter: blur(10px);
+    cursor: pointer;
+    transition: background .2s, box-shadow .2s, transform .15s;
+}
+#skipIntroBtn:hover {
+    background: rgba(34, 211, 238, .18);
+    box-shadow: 0 0 22px -4px rgba(34, 211, 238, .75);
+    transform: translateY(-1px);
+}
+.intro-body {
+    position: relative;
+    z-index: 2;
+    flex: 1 0 auto;
+    display: grid;
+    place-items: center;
+    padding: 3.5rem 1.25rem 1rem;
+}
+.stage {
+    grid-area: 1 / 1;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .7rem;
+    text-align: center;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .65s;
+}
+.stage.on {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+.om {
+    font-size: clamp(2.6rem, 8vw, 3.4rem);
+    line-height: 1;
+    color: #F6C453;
+    text-shadow: 0 0 30px rgba(246, 196, 83, .8);
+    opacity: 0;
+    animation: rise .8s .2s forwards;
+}
+.ttl {
+    font-size: clamp(2.4rem, 9vw, 4.8rem);
+    font-weight: 700;
+    line-height: 1.1;
+    background: linear-gradient(90deg, #FFE9A8, #22D3EE 50%, #8B5CF6);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 22px rgba(34, 211, 238, .45));
+    opacity: 0;
+    animation: rise .8s .45s forwards;
+}
+.sub {
+    color: #A9B6F5;
+    font-size: 1.05rem;
+    opacity: 0;
+    animation: rise .8s .65s forwards;
+}
+#nf {
+    width: min(92vw, 430px);
+    margin-top: .75rem;
+    padding: 1.25rem;
+    border-radius: 24px;
+    text-align: left;
+    background: rgba(12, 16, 52, .68);
+    border: 1px solid rgba(139, 92, 246, .5);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 0 70px -14px rgba(139, 92, 246, .8), inset 0 0 0 1px rgba(34, 211, 238, .12);
+    opacity: 0;
+    animation: rise .8s .95s forwards;
+}
+#nf label {
+    display: block;
+    margin-bottom: .6rem;
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #CFFAFE;
+}
+#nf .row {
+    display: flex;
+    gap: .6rem;
+}
+#nm {
+    flex: 1;
+    min-width: 0;
+    padding: .8rem 1rem;
+    font: inherit;
+    font-size: 1.1rem;
+    color: #fff;
+    background: rgba(5, 7, 20, .8);
+    border: 1px solid rgba(34, 211, 238, .4);
+    border-radius: 14px;
+    outline: 0;
+}
+#nm:focus {
+    border-color: #22D3EE;
+    box-shadow: 0 0 0 3px rgba(34, 211, 238, .2), 0 0 28px -6px #22D3EE;
+}
+#nm.bad {
+    animation: shake .4s;
+    border-color: #FF5A7A;
+}
+#nf button {
+    padding: 0 1.35rem;
+    font: 700 1.05rem 'Rajdhani', sans-serif;
+    color: #050714;
+    border: 0;
+    border-radius: 14px;
+    cursor: pointer;
+    background: linear-gradient(135deg, #22D3EE, #8B5CF6 120%);
+    box-shadow: 0 0 26px -4px rgba(34, 211, 238, .7);
+    transition: transform .15s, box-shadow .2s;
+}
+#nf button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0 38px -2px rgba(139, 92, 246, .95);
+}
+
+@keyframes shake {
+    25% {
+        transform: translateX(-7px);
+    }
+    75% {
+        transform: translateX(7px);
+    }
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+#vs {
+    height: min(44dvh, 420px);
+    width: auto;
+    max-width: 85vw;
+    object-fit: contain;
+    filter: drop-shadow(0 0 30px rgba(139, 92, 246, .55));
+}
+#s2.on #vs {
+    animation: pop 1.1s cubic-bezier(.2, .8, .2, 1);
+}
+
+@keyframes pop {
+    from {
+        opacity: 0;
+        transform: scale(.84);
+    }
+}
+
+#hi {
+    font-size: clamp(1.5rem, 5.5vw, 2.4rem);
+    font-weight: 700;
+    background: linear-gradient(90deg, #FFE9A8, #F6C453);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.mantra {
+    font-size: 1.05rem;
+    color: #BFEFFF;
+    letter-spacing: .04em;
+}
+.bar {
+    width: min(70vw, 300px);
+    height: 4px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, .12);
+    overflow: hidden;
+}
+.bar i {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, #22D3EE, #8B5CF6, #F6C453);
+}
+#s2.on .bar i {
+    animation: fill 3.6s linear forwards;
+}
+
+@keyframes fill {
+    to {
+        width: 100%;
+    }
+}
+
+.mk {
+    position: relative;
+    z-index: 2;
+    flex-shrink: 0;
+    padding: .75rem 1rem max(1rem, env(safe-area-inset-bottom));
+    text-align: center;
+    font-size: .95rem;
+    color: #8E9BE0;
+}
+.rg {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: spin 40s linear infinite;
+}
+.ck {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: spin 3.5s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.tw {
+    animation: tw 2.4s ease-in-out infinite;
+}
+.d2 {
+    animation-delay: .8s;
+}
+.d3 {
+    animation-delay: 1.5s;
+}
+
+@keyframes tw {
+    50% {
+        opacity: .25;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #intro * {
+        animation-duration: .01s !important;
+        animation-delay: 0s !important;
+    }
+}
+
+/*==================== CONTACT US & GLASS MODAL STYLES ====================*/
+
+.cu-btn {
+    margin-top: .35rem;
+    padding: .3rem 1rem;
+    border-radius: 999px;
+    font: 600 .9rem 'Rajdhani', sans-serif;
+    color: #5B21B6;
+    background: rgba(139, 92, 246, .08);
+    border: 1px solid rgba(139, 92, 246, .45);
+    cursor: pointer;
+    transition: box-shadow .2s, transform .15s;
+}
+.dark .cu-btn, #intro .cu-btn {
+    color: #CFFAFE;
+    background: rgba(34, 211, 238, .08);
+    border-color: rgba(34, 211, 238, .4);
+}
+.cu-btn:hover {
+    box-shadow: 0 0 22px -3px rgba(34, 211, 238, .8);
+    transform: translateY(-1px);
+}
+#cu {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.2rem;
+    background: rgba(3, 4, 16, .72);
+    backdrop-filter: blur(8px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .25s, visibility .25s;
+}
+#cu.on {
+    opacity: 1;
+    visibility: visible;
+}
+.cu-card {
+    position: relative;
+    width: min(92vw, 380px);
+    padding: 1.5rem 1.3rem 1.3rem;
+    border-radius: 26px;
+    font-family: 'Rajdhani', sans-serif;
+    color: #EEF0FF;
+    background: linear-gradient(160deg, rgba(22, 28, 78, .96), rgba(8, 11, 36, .98));
+    border: 1px solid rgba(139, 92, 246, .5);
+    box-shadow: 0 0 80px -16px rgba(139, 92, 246, .85), inset 0 0 0 1px rgba(34, 211, 238, .12);
+    transform: translateY(14px) scale(.96);
+    transition: transform .3s cubic-bezier(.2, .8, .2, 1);
+}
+#cu.on .cu-card {
+    transform: none;
+}
+.cu-card h3 {
+    margin: 0 0 .6rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+    background: linear-gradient(90deg, #FFE9A8, #22D3EE);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.cu-x {
+    position: absolute;
+    top: .7rem;
+    right: .8rem;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    border: 0;
+    background: rgba(255, 255, 255, .08);
+    color: #CFFAFE;
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.cu-row {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    padding: .8rem .9rem;
+    margin-top: .65rem;
+    border-radius: 18px;
+    text-decoration: none;
+    color: inherit;
+    background: rgba(255, 255, 255, .04);
+    border: 1px solid rgba(139, 92, 246, .3);
+    transition: border-color .2s, box-shadow .2s, transform .15s;
+}
+.cu-row:hover {
+    border-color: #22D3EE;
+    box-shadow: 0 0 28px -8px #22D3EE;
+    transform: translateY(-1px);
+}
+.cu-ic {
+    flex: none;
+    width: 2.8rem;
+    height: 2.8rem;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+}
+.cu-ic svg {
+    width: 1.6rem;
+    height: 1.6rem;
+}
+.cu-ic.ig {
+    background: linear-gradient(45deg, #FEDA75, #FA7E1E 25%, #D62976 50%, #962FBF 75%, #4F5BD5);
+}
+.cu-ic.ml {
+    background: linear-gradient(135deg, #22D3EE, #8B5CF6);
+}
+.cu-tx {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.cu-tx b {
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+.cu-tx i {
+    font-style: normal;
+    font-size: 1rem;
+    color: #9FB0F5;
+    overflow-wrap: anywhere;
+}
+
+/* Clean Formatted Markdown inside Follow-up & Web Verify */
+
+.md-body p {
+    margin-bottom: .5rem;
+}
+.md-body p:last-child {
+    margin-bottom: 0;
+}
+.md-body ul {
+    list-style: disc;
+    padding-left: 1.25rem;
+    margin: .35rem 0 .5rem;
+}
+.md-body li {
+    margin-bottom: .25rem;
+}
+.md-body strong {
+    font-weight: 700;
+}
+
+/*==================== VOICE SEARCH PULSE ====================*/
+@keyframes voicePulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65); }
+    50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+}
+.voice-listening {
+    background: linear-gradient(135deg, #ef4444, #dc2626) !important;
+    color: #ffffff !important;
+    border-color: #f87171 !important;
+    animation: voicePulse 1.3s ease-in-out infinite;
+}
+    </style>
+</head>
+<body class="bg-parchment-50 dark:bg-parchment-950 text-parchment-900 dark:text-parchment-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-300 selection:bg-saffron-500/20 selection:text-saffron-700 dark:selection:text-gold-400">
+
+    <!-- ==================== CONTACT US MODAL ==================== -->
+    <div id="cu" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Contact us">
+        <div class="cu-card">
+            <button type="button" class="cu-x" data-cu-close aria-label="Close">×</button>
+            <h3 class="fx">Contact us</h3>
+            <a class="cu-row" href="https://www.instagram.com/theavimavi/" target="_blank" rel="noopener noreferrer">
+                <span class="cu-ic ig">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="5.5"/>
+                        <circle cx="12" cy="12" r="4.2"/>
+                        <circle cx="17.4" cy="6.6" r="1.1" fill="#fff" stroke="none"/>
+                    </svg>
+                </span>
+                <span class="cu-tx"><b>Instagram</b><i>@theavimavi</i></span>
+            </a>
+            <a class="cu-row" href="mailto:theavimavi@gmail.com">
+                <span class="cu-ic ml">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="5" width="18" height="14" rx="3"/>
+                        <path d="M3.5 7.5l8.5 6 8.5-6"/>
+                    </svg>
+                </span>
+                <span class="cu-tx"><b>Email</b><i>theavimavi@gmail.com</i></span>
+            </a>
+        </div>
+    </div>
+
+    <!-- ==================== COSMIC INTRO OVERLAY ==================== -->
+    <div id="intro" role="dialog" aria-modal="true" aria-label="Welcome to VedaFlow">
+        <canvas id="stars"></canvas>
+        <div class="nebula"></div>
+        <button id="skipIntroBtn" type="button" aria-label="Skip intro">Skip →</button>
+
+        <div class="intro-body">
+            <!-- Stage 1: Name Prompt -->
+            <div id="s1" class="stage on">
+                <div class="om">ॐ</div>
+                <h1 class="ttl">वेदाफ्लो</h1>
+                <p class="sub">Ancient Indian Scripture Decoder</p>
+                <div id="nf">
+                    <label for="nm">Type your name</label>
+                    <div class="row">
+                        <input id="nm" maxlength="30" placeholder="Your name" enterkeyhint="go" autocomplete="off">
+                        <button id="go" type="button">Enter</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stage 2: Bhagwan Vishnu Darshan & Welcome -->
+            <div id="s2" class="stage">
+                <svg id="vs" viewBox="0 0 300 400" role="img" aria-label="Bhagwan Vishnu">
+                    <defs>
+                        <radialGradient id="hl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".9"/><stop offset=".5" stop-color="#F6C453" stop-opacity=".28"/><stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/></radialGradient>
+                        <linearGradient id="sk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5F90FF"/><stop offset="1" stop-color="#2A3FC0"/></linearGradient>
+                        <linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFEDB0"/><stop offset="1" stop-color="#E0A526"/></linearGradient>
+                        <linearGradient id="pk" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#F472B6"/><stop offset="1" stop-color="#FFF1F7"/></linearGradient>
+                        <path id="pt" d="M0 0C-15-14-14-36 0-50C14-36 15-14 0 0Z"/>
+                        <path id="sp" d="M0-7L2-2L7 0L2 2L0 7L-2 2L-7 0L-2-2Z" fill="#FFE9A8"/>
+                    </defs>
+                    <circle cx="150" cy="190" r="150" fill="url(#hl)"/>
+                    <circle class="rg" cx="150" cy="190" r="132" fill="none" stroke="#F6C453" stroke-width="1.6" stroke-dasharray="2 9" stroke-linecap="round"/>
+                    <path d="M116 205H184L208 352Q150 368 92 352Z" fill="url(#gd)"/>
+                    <path d="M150 212V358M131 214L116 354M169 214L184 354" stroke="#B7791F" stroke-opacity=".5" fill="none"/>
+                    <path d="M112 132Q150 116 188 132Q185 175 179 208H121Q115 175 112 132Z" fill="url(#sk)"/>
+                    <rect x="141" y="108" width="18" height="22" rx="7" fill="#3E5FDA"/>
+                    <path d="M124 134Q150 176 176 134" fill="none" stroke="url(#gd)" stroke-width="4" stroke-linecap="round"/>
+                    <path d="M131 132Q150 163 169 132" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.6" stroke-dasharray="1 4.5" stroke-linecap="round"/>
+                    <circle class="tw" cx="150" cy="160" r="10" fill="#FF3D71" opacity=".35"/><circle cx="150" cy="160" r="5.5" fill="#FF3D71" stroke="#FFE9A8" stroke-width="1.4"/>
+                    <rect x="119" y="203" width="62" height="9" rx="4.5" fill="url(#gd)"/><circle cx="150" cy="207.5" r="4" fill="#FF3D71"/>
+                    <ellipse cx="128" cy="95" rx="4" ry="8" fill="#3E5FDA"/><ellipse cx="172" cy="95" rx="4" ry="8" fill="#3E5FDA"/>
+                    <circle cx="126" cy="108" r="3.4" fill="url(#gd)"/><circle cx="174" cy="108" r="3.4" fill="url(#gd)"/>
+                    <ellipse cx="150" cy="92" rx="22" ry="25" fill="url(#sk)"/>
+                    <path d="M129 76L133 50L142 63L150 36L158 63L167 50L171 76Q150 67 129 76Z" fill="url(#gd)" stroke="#B7791F" stroke-width=".8"/>
+                    <circle cx="150" cy="58" r="3.4" fill="#FF3D71"/>
+                    <path d="M150 77V86" stroke="#FF5A5F" stroke-width="2.2" stroke-linecap="round"/><path d="M146 78Q146 87 150 87Q154 87 154 78" fill="none" stroke="#FFE9A8" stroke-width="1.6"/>
+                    <path d="M139 93Q143.5 97 148 93M152 93Q156.5 97 161 93M144 105Q150 110 156 105" fill="none" stroke="#0B1240" stroke-width="2" stroke-linecap="round"/>
+                    <circle cx="139" cy="101" r="3.5" fill="#F9A8D4" opacity=".4"/><circle cx="161" cy="101" r="3.5" fill="#F9A8D4" opacity=".4"/>
+                    <g fill="none" stroke="#4163E0" stroke-width="13" stroke-linecap="round"><path d="M121 138Q84 142 68 100"/><path d="M179 138Q216 142 232 100"/><path d="M118 152Q82 172 80 198"/><path d="M182 152Q218 172 220 198"/></g>
+                    <g transform="translate(68 70)"><circle r="24" fill="#22D3EE" opacity=".2"/><g class="ck"><circle r="16" fill="none" stroke="#FFE9A8" stroke-width="2.4"/><circle r="20" fill="none" stroke="#FFE9A8" stroke-width="1.4" stroke-dasharray="3 3"/><circle r="4.5" fill="#F6C453"/><path d="M0-16V16M-16 0H16M-11.3-11.3L11.3 11.3M-11.3 11.3L11.3-11.3" stroke="#FFE9A8" stroke-width="1.6"/></g></g>
+                    <g transform="translate(232 74)"><circle r="22" fill="#fff" opacity=".13"/><g transform="rotate(18)"><path d="M0 18C-15 12-17-8-4-19C3-23 11-18 13-8C15 4 9 15 0 18Z" fill="#FFF8E7" stroke="#E0A526" stroke-width="1.4"/><path d="M-2 13C-11 7-10-6-2-13M3 10C-3 5-2-3 3-8" fill="none" stroke="#E0A526" stroke-width="1.2"/><circle cx="-4" cy="-20" r="2.4" fill="#F6C453"/></g></g>
+                    <path d="M80 198Q74 184 79 172" stroke="#4ADE80" stroke-width="2.6" fill="none"/>
+                    <g transform="translate(79 172) scale(.5)" fill="url(#pk)" stroke="#fff" stroke-opacity=".6"><use href="#pt" transform="rotate(-42)"/><use href="#pt" transform="rotate(42)"/><use href="#pt"/></g>
+                    <rect x="217.5" y="176" width="5" height="108" rx="2.5" fill="url(#gd)"/><circle cx="220" cy="176" r="4" fill="url(#gd)"/><circle cx="220" cy="296" r="12" fill="url(#gd)" stroke="#B7791F"/><path d="M220 280V284M220 308V312M208 296H212M228 296H232" stroke="#FFE9A8" stroke-width="2" stroke-linecap="round"/>
+                    <g fill="#4163E0" stroke="#F6C453" stroke-width="2.4"><circle cx="68" cy="100" r="8.5"/><circle cx="232" cy="100" r="8.5"/><circle cx="80" cy="198" r="8.5"/><circle cx="220" cy="198" r="8.5"/></g>
+                    <ellipse cx="150" cy="382" rx="100" ry="11" fill="#F472B6" opacity=".35"/>
+                    <g transform="translate(150 380)" fill="url(#pk)" stroke="#fff" stroke-opacity=".55" stroke-width=".8"><use href="#pt" transform="rotate(-82) scale(1.15)"/><use href="#pt" transform="rotate(82) scale(1.15)"/><use href="#pt" transform="rotate(-62) scale(1.2)"/><use href="#pt" transform="rotate(62) scale(1.2)"/><use href="#pt" transform="rotate(-42) scale(1.25)"/><use href="#pt" transform="rotate(42) scale(1.25)"/><use href="#pt" transform="rotate(-20) scale(1.3)"/><use href="#pt" transform="rotate(20) scale(1.3)"/><use href="#pt" transform="scale(1.35)"/></g>
+                    <use href="#sp" class="tw" transform="translate(30 120)"/><use href="#sp" class="tw d2" transform="translate(272 150) scale(.8)"/><use href="#sp" class="tw d3" transform="translate(40 300) scale(.7)"/><use href="#sp" class="tw" transform="translate(262 320)"/><use href="#sp" class="tw d2" transform="translate(150 14) scale(1.1)"/>
+                </svg>
+                <p id="hi"></p>
+                <p class="mantra">ॐ नमो भगवते वासुदेवाय</p>
+                <div class="bar"><i></i></div>
+            </div>
+        </div>
+
+        <div class="mk fx">
+            <div>Made by <span class="credit-name">Avi Mavi</span></div>
+            <button type="button" data-cu class="cu-btn">Contact us</button>
+        </div>
+    </div>
+
+    <!-- ==================== HEADER / NAVIGATION ==================== -->
+    <header class="sticky top-0 z-40 backdrop-blur-md bg-parchment-50/85 dark:bg-parchment-950/85 border-b border-parchment-300/70 dark:border-parchment-800 transition-colors">
+        <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-3">
+            <!-- Brand Identity -->
+            <button onclick="scrollToTop()" class="flex items-center gap-2.5 sm:gap-3 text-left group focus:outline-none min-w-0">
+                <div class="w-9 h-9 sm:w-11 sm:h-11 shrink-0 rounded-2xl bg-gradient-to-br from-saffron-500 to-gold-600 p-0.5 shadow-md shadow-saffron-600/20 group-hover:scale-105 transition-transform">
+                    <div class="w-full h-full rounded-[14px] bg-parchment-50 dark:bg-parchment-900 flex items-center justify-center">
+                        <svg class="w-5 h-5 sm:w-6 sm:h-6 text-saffron-600 dark:text-gold-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3c2.5 3 4 6 4 9a4 4 0 1 1-8 0c0-3 1.5-6 4-9Z"/>
+                            <path d="M12 16c-4 0-7.5-2-9-5 1.5 5 5 8 9 8s7.5-3 9-8c-1.5 3-5 5-9 5Z"/>
+                            <path d="M12 19v2"/>
+                            <path d="M8 21h8"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-baseline gap-2">
+                        <h1 class="font-devanagari font-bold text-lg sm:text-2xl tracking-tight text-parchment-900 dark:text-parchment-50 leading-none truncate">
+                            वेदाफ्लो
+                        </h1>
+                        <span class="hidden md:inline-block font-display text-base text-gold-600 dark:text-gold-400 font-semibold">
+                            VedaFlow
+                        </span>
+                    </div>
+                    <p class="text-[10px] sm:text-xs text-parchment-800/70 dark:text-parchment-300/70 mt-0.5 truncate">
+                        प्रामाणिक प्राचीन ग्रंथ विश्लेषक
+                    </p>
+                </div>
+            </button>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                <!-- Personalized User Pill -->
+                <button id="who" type="button" onclick="changeUserName()" title="नाम बदलें (Click to change name)"></button>
+<!-- Saved Bookmarks Drawer Toggle -->
+                <button onclick="openBookmarksModal()" class="relative inline-flex items-center gap-1.5 sm:gap-2 px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl bg-parchment-100 dark:bg-parchment-900 hover:bg-parchment-200 dark:hover:bg-parchment-800 border border-parchment-300/80 dark:border-parchment-800 text-xs sm:text-sm font-medium transition-all active:scale-95">
+                    <svg class="w-4 h-4 text-saffron-600 dark:text-gold-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                    </svg>
+                    <span class="hidden md:inline">संग्रह</span>
+                    <span id="bookmarkCountBadge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-saffron-600 text-white">0</span>
+                </button>
+
+                <!-- Theme Toggle -->
+                <button id="themeToggleBtn" onclick="toggleTheme()" aria-label="Toggle Dark Mode" class="p-2 sm:p-2.5 rounded-xl bg-parchment-100 dark:bg-parchment-900 hover:bg-parchment-200 dark:hover:bg-parchment-800 border border-parchment-300/80 dark:border-parchment-800 text-parchment-800 dark:text-gold-400 transition-all active:scale-95">
+                    <svg id="sunIcon" class="w-4 h-4 sm:w-5 sm:h-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                    </svg>
+                    <svg id="moonIcon" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-8">
+
+        <!-- HERO SECTION -->
+        <section class="text-center space-y-3 max-w-3xl mx-auto">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-saffron-500/10 dark:bg-gold-500/15 border border-saffron-500/25 dark:border-gold-400/25 text-saffron-700 dark:text-gold-400 text-xs font-semibold tracking-wide">
+                <span class="w-2 h-2 rounded-full bg-saffron-600 dark:bg-gold-400 animate-pulse"></span>
+                <span>संस्कृत • वैदिक • प्राकृत • अवधी • सनातन शास्त्र</span>
+            </div>
+            <h2 class="font-devanagari text-2xl sm:text-4xl font-bold text-parchment-900 dark:text-parchment-50 leading-snug">
+                प्राचीन ग्रंथों का <span class="text-transparent bg-clip-text bg-gradient-to-r from-saffron-600 to-gold-600 dark:from-saffron-500 dark:to-gold-400">शुद्ध, सटीक एवं प्रामाणिक</span> अर्थ जानें
+            </h2>
+            <p class="text-sm sm:text-base text-parchment-800/75 dark:text-parchment-300/80 leading-relaxed">
+                वेद, उपनिषद, भगवद गीता, पुराण, रामचरितमानस या प्राकृत गाथा का कोई भी श्लोक पेस्ट करें अथवा बोलकर या लिखकर ग्रंथ व श्लोक संख्या बताएँ — मूल भावार्थ और शास्त्रीय संदर्भ के साथ।
+            </p>
+        </section>
+
+        <!-- INPUT STUDIO CARD -->
+        <section class="relative rounded-3xl bg-white/90 dark:bg-parchment-900/90 border border-parchment-300/90 dark:border-parchment-800 shadow-xl shadow-parchment-900/5 dark:shadow-black/40 p-4 sm:p-7 space-y-5 overflow-hidden">
+            <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-saffron-500/80 to-transparent"></div>
+            <p class="text-[10px] sm:text-xs text-parchment-800/55 dark:text-parchment-300/55 leading-relaxed">
+                AI उत्तर Gemini Free Tier से तैयार होते हैं। Google की Free Tier शर्तों के अनुसार भेजा गया content उनके उत्पादों को बेहतर बनाने के लिए उपयोग हो सकता है; कृपया निजी या संवेदनशील जानकारी न डालें।
+            </p>
+
+            <!-- Textarea Label, Voice Search & Clear Action -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="scriptureInput" class="text-xs sm:text-sm font-semibold text-parchment-800 dark:text-parchment-200 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-saffron-600 dark:text-gold-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                    श्लोक, चौपाई, मंत्र पेस्ट करें या बोलकर लिखें (Paste / Speak Verse or Reference)
+                </label>
+                <div class="flex items-center gap-2">
+                    <select id="voiceLangSelect" title="बोलने की भाषा (Voice Language)" class="rounded-lg bg-parchment-100 dark:bg-parchment-800/90 border border-parchment-300/80 dark:border-parchment-700 px-2 py-1 text-xs font-medium text-parchment-800 dark:text-parchment-200 outline-none focus:border-saffron-500 dark:focus:border-gold-400">
+                        <option value="hi-IN" selected>हिन्दी (Voice)</option>
+                        <option value="en-IN">English (Voice)</option>
+                    </select>
+                    <button
+                        id="voiceSearchBtn"
+                        type="button"
+                        onclick="toggleVoiceSearch('scriptureInput', 'voiceSearchBtn', 'voiceSearchLabel')"
+                        title="बोलकर सर्च करें (Voice Search)"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-saffron-500/10 dark:bg-gold-500/15 hover:bg-saffron-500/20 dark:hover:bg-gold-500/25 border border-saffron-500/30 dark:border-gold-400/30 text-xs font-semibold text-saffron-700 dark:text-gold-400 transition-all active:scale-95"
+                    >
+                        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8" />
+                        </svg>
+                        <span id="voiceSearchLabel">बोलकर लिखें</span>
+                    </button>
+                    <button onclick="clearInput()" class="text-xs text-parchment-800/60 dark:text-parchment-300/60 hover:text-saffron-600 dark:hover:text-gold-400 transition-colors px-2 py-1 rounded-lg">
+                        साफ़ करें (Clear)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Live Voice Listening Indicator -->
+            <div id="voiceStatusBar" class="hidden rounded-xl bg-red-500/10 dark:bg-red-500/15 border border-red-500/30 px-3.5 py-2 flex items-center justify-between gap-2 text-xs text-red-700 dark:text-red-300">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span>
+                    <span id="voiceStatusText" class="font-medium">सुन रहा हूँ... कृपया श्लोक या ग्रंथ का नाम बोलें</span>
+                </div>
+                <button type="button" onclick="stopVoiceSearch()" class="font-semibold underline hover:no-underline shrink-0">रोकें (Stop)</button>
+            </div>
+
+            <!-- Main Manuscript Textarea -->
+            <div class="relative">
+                <textarea
+                    id="scriptureInput"
+                    rows="4"
+                    placeholder="उदाहरण:&#10;• कर्मण्येवाधिकारस्ते मा फलेषु कदाचन...&#10;• Bhagavad Gita Chapter 2 Verse 47&#10;• रामचरितमानस सुंदरकांड दोहा 1&#10;• Rigveda 1.1.1 Agnimile Purohitam"
+                    class="w-full rounded-2xl bg-parchment-50/90 dark:bg-parchment-950/70 border border-parchment-300 dark:border-parchment-800 focus:border-saffron-500 dark:focus:border-gold-400 focus:ring-2 focus:ring-saffron-500/20 dark:focus:ring-gold-400/20 p-4 text-base sm:text-lg font-devanagari text-parchment-900 dark:text-parchment-50 placeholder:text-parchment-800/40 dark:placeholder:text-parchment-300/35 outline-none transition-all resize-y"
+                ></textarea>
+            </div>
+
+            <!-- Quick-Try Authentic Scripture Presets -->
+            <div class="space-y-2">
+                <p class="text-[11px] sm:text-xs font-medium text-parchment-800/65 dark:text-parchment-300/65 uppercase tracking-wider">
+                    प्रामाणिक उदाहरण आज़माएँ (Try Authentic Verses):
+                </p>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="loadPreset('gita_2_47')" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-parchment-100 dark:bg-parchment-800/80 hover:bg-saffron-500/15 dark:hover:bg-gold-500/20 border border-parchment-300/70 dark:border-parchment-700 text-parchment-900 dark:text-parchment-100 transition-all active:scale-95">
+                        भगवद गीता 2.47 (संस्कृत)
+                    </button>
+                    <button onclick="loadPreset('rigveda_1_1_1')" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-parchment-100 dark:bg-parchment-800/80 hover:bg-saffron-500/15 dark:hover:bg-gold-500/20 border border-parchment-300/70 dark:border-parchment-700 text-parchment-900 dark:text-parchment-100 transition-all active:scale-95">
+                        ऋग्वेद 1.1.1 (वैदिक)
+                    </button>
+                    <button onclick="loadPreset('ramcharitmanas')" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-parchment-100 dark:bg-parchment-800/80 hover:bg-saffron-500/15 dark:hover:bg-gold-500/20 border border-parchment-300/70 dark:border-parchment-700 text-parchment-900 dark:text-parchment-100 transition-all active:scale-95">
+                        रामचरितमानस (अवधी)
+                    </button>
+                    <button onclick="loadPreset('isha_shanti')" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-parchment-100 dark:bg-parchment-800/80 hover:bg-saffron-500/15 dark:hover:bg-gold-500/20 border border-parchment-300/70 dark:border-parchment-700 text-parchment-900 dark:text-parchment-100 transition-all active:scale-95">
+                        ईशावास्य उपनिषद
+                    </button>
+                    <button onclick="loadPreset('prakrit_gatha')" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-parchment-100 dark:bg-parchment-800/80 hover:bg-saffron-500/15 dark:hover:bg-gold-500/20 border border-parchment-300/70 dark:border-parchment-700 text-parchment-900 dark:text-parchment-100 transition-all active:scale-95">
+                        प्राकृत गाथा (अर्धमागधी)
+                    </button>
+                    <button onclick="loadPreset('gita_ref')" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-parchment-100 dark:bg-parchment-800/80 hover:bg-saffron-500/15 dark:hover:bg-gold-500/20 border border-parchment-300/70 dark:border-parchment-700 text-parchment-900 dark:text-parchment-100 transition-all active:scale-95">
+                        संदर्भ खोज: गीता 4.7-8
+                    </button>
+                </div>
+            </div>
+
+            <!-- Configuration Bar -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-parchment-200 dark:border-parchment-800">
+                <div class="space-y-1">
+                    <label for="outputLang" class="block text-[11px] font-semibold uppercase tracking-wider text-parchment-800/65 dark:text-parchment-300/65">
+                        व्याख्या भाषा (Output Language)
+                    </label>
+                    <select id="outputLang" onchange="applyLanguageViewFilter()" class="w-full rounded-xl bg-parchment-50 dark:bg-parchment-950 border border-parchment-300 dark:border-parchment-800 px-3 py-2.5 text-sm font-medium outline-none focus:border-saffron-500 dark:focus:border-gold-400">
+                        <option value="bilingual" selected>हिन्दी + English (दोनों)</option>
+                        <option value="hindi">केवल शुद्ध हिन्दी (Hindi Only)</option>
+                        <option value="english">English Only</option>
+                    </select>
+                </div>
+
+                <div class="space-y-1">
+                    <label for="sourceLangHint" class="block text-[11px] font-semibold uppercase tracking-wider text-parchment-800/65 dark:text-parchment-300/65">
+                        मूल भाषा संकेत (Script/Language)
+                    </label>
+                    <select id="sourceLangHint" class="w-full rounded-xl bg-parchment-50 dark:bg-parchment-950 border border-parchment-300 dark:border-parchment-800 px-3 py-2.5 text-sm font-medium outline-none focus:border-saffron-500 dark:focus:border-gold-400">
+                        <option value="Auto-detect" selected>स्वतः पहचानें (Auto-Detect)</option>
+                        <option value="Classical Sanskrit">लौकिक संस्कृत (Sanskrit)</option>
+                        <option value="Vedic Sanskrit">वैदिक संस्कृत (Vedic)</option>
+                        <option value="Awadhi">अवधी (Awadhi)</option>
+                        <option value="Prakrit / Pali">प्राकृत / पालि (Prakrit/Pali)</option>
+                        <option value="Braj Bhasha">ब्रज भाषा (Braj Bhasha)</option>
+                    </select>
+                </div>
+
+                <div class="space-y-1">
+                    <label for="depthMode" class="block text-[11px] font-semibold uppercase tracking-wider text-parchment-800/65 dark:text-parchment-300/65">
+                        विश्लेषण स्तर (Explanation Depth)
+                    </label>
+                    <select id="depthMode" class="w-full rounded-xl bg-parchment-50 dark:bg-parchment-950 border border-parchment-300 dark:border-parchment-800 px-3 py-2.5 text-sm font-medium outline-none focus:border-saffron-500 dark:focus:border-gold-400">
+                        <option value="scholarly" selected>विस्तृत शास्त्रीय भाष्य (Scholarly)</option>
+                        <option value="simple">सरल एवं सुगम व्याख्या (Beginner Friendly)</option>
+                        <option value="concise">संक्षिप्त सटीक अर्थ (Concise)</option>
+                    </select>
+                </div>
+
+                <div class="space-y-1">
+                    <label for="modelPreference" class="block text-[11px] font-semibold uppercase tracking-wider text-parchment-800/65 dark:text-parchment-300/65">
+                        AI मॉडल (AI Model)
+                    </label>
+                    <select id="modelPreference" class="w-full rounded-xl bg-parchment-50 dark:bg-parchment-950 border border-parchment-300 dark:border-parchment-800 px-3 py-2.5 text-sm font-medium outline-none focus:border-saffron-500 dark:focus:border-gold-400">
+                        <option value="flash" selected>Gemini 3.8 Flash</option>
+                    </select>
+                    <p id="modelPreferenceNote" class="text-[10px] leading-snug text-parchment-700/70 dark:text-parchment-300/65">
+                        केवल Gemini 3.8 Flash मॉडल समर्थित है। Google की Free Tier quota और rate limits लागू होंगी।
+                    </p>
+                </div>
+            </div>
+
+            <!-- Primary Submit Action -->
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
+                <p class="text-xs text-parchment-800/65 dark:text-parchment-300/65 flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                    100% मूल पाठ के प्रति निष्ठा — कोई काल्पनिक या मनगढ़ंत व्याख्या नहीं।
+                </p>
+
+                <button
+                    id="analyzeBtn"
+                    onclick="analyzeScripture()"
+                    class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-saffron-600 via-saffron-500 to-gold-600 hover:from-saffron-700 hover:to-gold-600 text-white font-semibold text-sm sm:text-base shadow-lg shadow-saffron-600/25 hover:shadow-xl hover:shadow-saffron-600/35 transition-all active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <span>अर्थ और व्याख्या जानें</span>
+                    <kbd class="hidden sm:inline-block ml-1 px-1.5 py-0.5 text-[10px] rounded bg-black/25 text-white/85 font-sans">Ctrl+↵</kbd>
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== LOADING STATE ==================== -->
+        <section id="loadingSection" class="hidden py-12 text-center space-y-5 animate-fade-up">
+            <div class="relative w-20 h-20 mx-auto flex items-center justify-center">
+                <svg class="w-20 h-20 text-saffron-500/80 dark:text-gold-400/80 animate-spin-slow" viewBox="0 0 100 100" fill="none">
+                    <circle cx="50" cy="50" r="44" stroke="currentColor" stroke-width="1.5" stroke-dasharray="6 6"/>
+                    <polygon points="50,8 86,71 14,71" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+                    <polygon points="50,92 14,29 86,29" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+                </svg>
+                <span class="absolute font-devanagari text-2xl font-bold text-saffron-600 dark:text-gold-400">ॐ</span>
+            </div>
+            <div class="space-y-1.5">
+                <h3 id="loadingStatusText" class="font-devanagari text-lg font-semibold text-parchment-900 dark:text-parchment-100">
+                    मूल ग्रंथ एवं भाषा की पहचान हो रही है...
+                </h3>
+                <p class="text-xs sm:text-sm text-parchment-800/60 dark:text-parchment-300/60">
+                    प्रामाणिक भाष्य तैयार किया जा रहा है
+                </p>
+            </div>
+        </section>
+
+        <!-- ==================== ERROR MESSAGE BOX ==================== -->
+        <section id="errorSection" class="hidden rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/70 p-5 text-center space-y-3 animate-fade-up">
+            <p id="errorMessageText" class="text-sm sm:text-base font-medium text-red-800 dark:text-red-300 whitespace-pre-line"></p>
+            <div class="flex flex-wrap items-center justify-center gap-2.5">
+<button onclick="analyzeScripture()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition-colors">
+                    पुनः प्रयास करें (Retry)
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== RESULTS CONTAINER ==================== -->
+        <section id="resultSection" class="hidden space-y-6 animate-fade-up">
+
+            <!-- 1. TOP METADATA & ACTION TOOLBAR -->
+            <div class="rounded-3xl bg-white/95 dark:bg-parchment-900/95 border border-parchment-300/90 dark:border-parchment-800 shadow-lg overflow-hidden">
+                <div class="bg-gradient-to-r from-parchment-100 via-parchment-50 to-parchment-100 dark:from-parchment-950 dark:via-parchment-900 dark:to-parchment-950 px-5 py-4 border-b border-parchment-200 dark:border-parchment-800 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="authenticityBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"></span>
+                        <span id="detectedLangBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-saffron-500/10 dark:bg-gold-500/15 text-saffron-700 dark:text-gold-400 border border-saffron-500/20"></span>
+                        <span id="meterBadge" class="hidden inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-parchment-200/70 dark:bg-parchment-800 text-parchment-800 dark:text-parchment-200"></span>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="ttsBtn" onclick="playRecitation()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-parchment-200/70 dark:bg-parchment-800 hover:bg-saffron-500/15 dark:hover:bg-gold-500/20 text-xs font-semibold text-parchment-900 dark:text-parchment-100 transition-all active:scale-95 disabled:opacity-60">
+                            <svg id="ttsIcon" class="w-4 h-4 text-saffron-600 dark:text-gold-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                            </svg>
+                            <span id="ttsBtnLabel">उच्चारण सुनें</span>
+                        </button>
+
+                        <button id="verifyWebBtn" onclick="crossVerifyWithSearch()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-800 dark:text-emerald-300 border border-emerald-600/25 text-xs font-semibold transition-all active:scale-95 disabled:opacity-60">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span>स्रोत सत्यापन</span>
+                        </button>
+                        <span id="webSearchTimer" class="hidden text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-300" role="status" aria-live="polite"></span>
+
+                        <button id="bookmarkCurrentBtn" onclick="toggleBookmarkCurrent()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-parchment-200/70 dark:bg-parchment-800 hover:bg-saffron-500/15 text-xs font-semibold transition-all active:scale-95">
+                            <svg id="bookmarkStarIcon" class="w-4 h-4 text-saffron-600 dark:text-gold-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                            </svg>
+                            <span id="bookmarkBtnText">सहेजें</span>
+                        </button>
+
+                        <button onclick="copyFullAnalysis()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-parchment-200/70 dark:bg-parchment-800 hover:bg-saffron-500/15 text-xs font-semibold transition-all active:scale-95">
+                            <svg class="w-4 h-4 text-parchment-700 dark:text-parchment-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                            </svg>
+                            <span>कॉपी</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Original Verse Showcase -->
+                <div class="p-6 sm:p-8 text-center space-y-4">
+                    <div class="space-y-1">
+                        <h3 id="sourceScriptureTitle" class="font-devanagari text-lg sm:text-xl font-bold text-saffron-700 dark:text-gold-400"></h3>
+                        <p id="sourceLocationSubtitle" class="text-xs sm:text-sm font-medium text-parchment-800/70 dark:text-parchment-300/70"></p>
+                    </div>
+
+                    <div class="relative max-w-3xl mx-auto rounded-2xl bg-gradient-to-b from-parchment-50 to-parchment-100/80 dark:from-parchment-950 dark:to-parchment-900 border-2 border-gold-500/35 dark:border-gold-400/25 p-5 sm:p-8 shadow-inner">
+                        <span class="absolute top-2.5 left-3 text-gold-500/50 text-sm select-none">❖</span>
+                        <span class="absolute top-2.5 right-3 text-gold-500/50 text-sm select-none">❖</span>
+                        <span class="absolute bottom-2.5 left-3 text-gold-500/50 text-sm select-none">❖</span>
+                        <span class="absolute bottom-2.5 right-3 text-gold-500/50 text-sm select-none">❖</span>
+
+                        <p id="originalVerseText" class="font-devanagari text-xl sm:text-2xl md:text-[26px] font-semibold leading-loose text-parchment-900 dark:text-parchment-50 whitespace-pre-line"></p>
+                        <div class="w-16 h-0.5 bg-gradient-to-r from-transparent via-gold-500/60 to-transparent mx-auto my-4"></div>
+                        <p id="transliterationText" class="font-iast italic text-base sm:text-lg text-parchment-800/85 dark:text-parchment-300/90 whitespace-pre-line leading-relaxed"></p>
+                    </div>
+
+                    <div id="authenticityNoteBox" class="max-w-3xl mx-auto rounded-xl bg-parchment-100/70 dark:bg-parchment-950/60 border border-parchment-200 dark:border-parchment-800 px-4 py-2.5 text-xs sm:text-sm text-parchment-800/85 dark:text-parchment-300/85 text-left flex items-start gap-2.5">
+                        <svg class="w-4 h-4 text-gold-600 dark:text-gold-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span id="authenticityNoteText"></span>
+                    </div>
+
+                    <div id="audioPlayerContainer" class="hidden max-w-md mx-auto pt-2">
+                        <audio id="recitationAudio" controls class="w-full h-10 rounded-xl"></audio>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. LIVE WEB GROUNDING CROSS-VERIFICATION PANEL -->
+            <div id="webVerifyPanel" class="hidden rounded-3xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 p-5 sm:p-6 space-y-3 animate-fade-up">
+                <div class="flex items-center justify-between gap-2">
+                    <h4 class="text-sm sm:text-base font-bold text-emerald-900 dark:text-emerald-300 flex items-center gap-2">
+                        <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
+                        </svg>
+                        वेब स्रोत सत्यापन रिपोर्ट (Live Scholarly Cross-Verification)
+                    </h4>
+                    <button onclick="document.getElementById('webVerifyPanel').classList.add('hidden')" class="text-xs text-emerald-800/70 dark:text-emerald-300/70 hover:underline shrink-0">बंद करें</button>
+                </div>
+                <div id="webVerifyContent" class="md-body text-sm text-emerald-950 dark:text-emerald-100 leading-relaxed"></div>
+                <div id="webVerifySources" class="flex flex-wrap gap-2 pt-1"></div>
+            </div>
+
+            <!-- 3. PRECISE TRANSLATIONS -->
+            <div id="translationsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="lang-hindi rounded-3xl bg-white/95 dark:bg-parchment-900/95 border border-parchment-300/80 dark:border-parchment-800 p-5 sm:p-6 shadow-md space-y-3">
+                    <div class="flex items-center gap-2 border-b border-parchment-200 dark:border-parchment-800 pb-3">
+                        <span class="w-2.5 h-2.5 rounded-full bg-saffron-500"></span>
+                        <h4 class="font-devanagari font-bold text-base sm:text-lg text-parchment-900 dark:text-parchment-50">
+                            सटीक हिन्दी अनुवाद
+                        </h4>
+                    </div>
+                    <p id="translationHindiText" class="font-devanagari text-base sm:text-[17px] leading-relaxed text-parchment-900 dark:text-parchment-100"></p>
+                </div>
+
+                <div class="lang-english rounded-3xl bg-white/95 dark:bg-parchment-900/95 border border-parchment-300/80 dark:border-parchment-800 p-5 sm:p-6 shadow-md space-y-3">
+                    <div class="flex items-center gap-2 border-b border-parchment-200 dark:border-parchment-800 pb-3">
+                        <span class="w-2.5 h-2.5 rounded-full bg-gold-500"></span>
+                        <h4 class="font-display font-bold text-lg sm:text-xl text-parchment-900 dark:text-parchment-50">
+                            Precise English Translation
+                        </h4>
+                    </div>
+                    <p id="translationEnglishText" class="text-sm sm:text-base leading-relaxed text-parchment-900 dark:text-parchment-100"></p>
+                </div>
+            </div>
+
+            <!-- DETAILED COMMENTARY & TRADITIONAL CONTEXT -->
+            <div class="rounded-3xl bg-white/95 dark:bg-parchment-900/95 border border-parchment-300/80 dark:border-parchment-800 p-5 sm:p-7 shadow-md space-y-6">
+                <div class="border-b border-parchment-200 dark:border-parchment-800 pb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h4 class="font-devanagari font-bold text-lg sm:text-xl text-parchment-900 dark:text-parchment-50">
+                        विस्तृत भावार्थ एवं शास्त्रीय व्याख्या (Detailed Commentary)
+                    </h4>
+                    <span id="speakerContextPill" class="hidden text-xs font-medium px-3 py-1 rounded-full bg-parchment-100 dark:bg-parchment-800 text-parchment-800 dark:text-parchment-200"></span>
+                </div>
+
+                <div class="lang-hindi space-y-2">
+                    <h5 class="text-xs font-bold uppercase tracking-wider text-saffron-600 dark:text-gold-400">हिन्दी व्याख्या एवं तात्पर्य</h5>
+                    <div id="detailedExplanationHindi" class="md-body font-devanagari text-base leading-8 text-parchment-900/90 dark:text-parchment-100/90"></div>
+                </div>
+
+                <div class="lang-english space-y-2 pt-2 border-t border-parchment-200/70 dark:border-parchment-800/70">
+                    <h5 class="text-xs font-bold uppercase tracking-wider text-gold-600 dark:text-gold-400">Scholarly Explanation (English)</h5>
+                    <div id="detailedExplanationEnglish" class="md-body text-sm sm:text-base leading-7 text-parchment-900/90 dark:text-parchment-100/90"></div>
+                </div>
+
+                <div id="commentatorsBox" class="hidden rounded-2xl bg-parchment-100/70 dark:bg-parchment-950/70 border border-parchment-200 dark:border-parchment-800 p-4 space-y-1.5">
+                    <h5 class="text-xs font-bold uppercase tracking-wider text-parchment-800 dark:text-gold-400 flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                        </svg>
+                        पारंपरिक आचार्य एवं भाष्य परंपरा (Traditional Bhashya Note)
+                    </h5>
+                    <div id="commentatorsText" class="md-body text-sm leading-relaxed text-parchment-800 dark:text-parchment-200"></div>
+                </div>
+
+                <div class="rounded-2xl bg-gradient-to-br from-saffron-500/10 via-gold-500/10 to-parchment-100 dark:from-saffron-500/15 dark:via-gold-500/10 dark:to-parchment-950 border border-saffron-500/25 dark:border-gold-400/25 p-5 space-y-3">
+                    <h5 class="font-devanagari font-bold text-base text-saffron-700 dark:text-gold-400 flex items-center gap-2">
+                        <span>✦</span> जीवन-दर्शन एवं तत्त्व-सार (Philosophical Essence)
+                    </h5>
+                    <p id="essenceHindiText" class="lang-hindi font-devanagari text-sm sm:text-base leading-relaxed text-parchment-900 dark:text-parchment-100"></p>
+                    <p id="essenceEnglishText" class="lang-english text-sm leading-relaxed text-parchment-800/90 dark:text-parchment-200/90"></p>
+                </div>
+            </div>
+
+            <!-- 6. ASK A FOLLOW-UP DOUBT -->
+            <div class="rounded-3xl bg-white/95 dark:bg-parchment-900/95 border border-parchment-300/80 dark:border-parchment-800 p-5 sm:p-6 shadow-md space-y-4">
+                <div class="space-y-1">
+                    <h4 class="font-devanagari font-bold text-base sm:text-lg text-parchment-900 dark:text-parchment-50">
+                        इस श्लोक पर प्रश्न पूछें (शंका समाधान / Ask Follow-up)
+                    </h4>
+                    <p class="text-xs text-parchment-800/65 dark:text-parchment-300/65">
+                        किसी विशेष शब्द, व्याकरण, या आचार्यों के मत के बारे में और विस्तार से पूछें।
+                    </p>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <div class="flex-1 flex items-center gap-2">
+                        <input
+                            id="followupInput"
+                            type="text"
+                            placeholder="जैसे: इसमें इस शब्द का व्याकरणिक अर्थ क्या है? या शंकराचार्य जी का क्या मत है?"
+                            onkeydown="if(event.key === 'Enter') askFollowup()"
+                            class="flex-1 rounded-xl bg-parchment-50 dark:bg-parchment-950 border border-parchment-300 dark:border-parchment-800 px-4 py-2.5 text-sm outline-none focus:border-saffron-500 dark:focus:border-gold-400"
+                        />
+                        <button
+                            id="followupVoiceBtn"
+                            type="button"
+                            onclick="toggleVoiceSearch('followupInput', 'followupVoiceBtn', null)"
+                            title="बोलकर प्रश्न पूछें (Voice Question)"
+                            class="p-2.5 rounded-xl bg-parchment-100 dark:bg-parchment-800 hover:bg-saffron-500/15 dark:hover:bg-gold-500/20 border border-parchment-300 dark:border-parchment-700 text-saffron-600 dark:text-gold-400 transition-all active:scale-95 shrink-0"
+                        >
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8" />
+                            </svg>
+                        </button>
+                    </div>
+                    <button
+                        id="followupBtn"
+                        onclick="askFollowup()"
+                        class="px-5 py-2.5 rounded-xl bg-parchment-900 dark:bg-gold-500 hover:bg-saffron-700 dark:hover:bg-gold-400 text-white dark:text-parchment-950 font-semibold text-sm transition-all active:scale-95 disabled:opacity-60"
+                    >
+                        पूछें (Ask)
+                    </button>
+                </div>
+                <div id="followupAnswers" class="space-y-3"></div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="mt-auto border-t border-parchment-200 dark:border-parchment-800/80 py-6 px-4 text-center">
+        <div class="max-w-5xl mx-auto space-y-1">
+            <p class="font-devanagari text-sm font-semibold text-parchment-800/80 dark:text-parchment-300/80">
+                वेदाफ्लो (VedaFlow) — सत्यं वद, धर्मं चर
+            </p>
+            <p class="text-xs text-parchment-800/55 dark:text-parchment-300/55">
+                वेद, उपनिषद, गीता, पुराण, प्राकृत एवं अवधी साहित्य के प्रामाणिक अध्ययन हेतु समर्पित।
+            </p>
+            <p class="fx mt-3 text-sm sm:text-base font-semibold text-parchment-800/80 dark:text-parchment-300/80">
+                Made by <span class="credit-name">Avi Mavi</span>
+            </p>
+            <div class="flex items-center justify-center gap-2 pt-1">
+                <button type="button" data-cu class="cu-btn">Contact us</button>
+                <button type="button" onclick="replayIntro()" class="cu-btn">Replay Intro</button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ==================== SAVED BOOKMARKS MODAL ==================== -->
+    <div id="bookmarksModal" role="dialog" aria-modal="true" aria-label="Saved Study Collection" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div class="w-full max-w-2xl max-h-[82vh] flex flex-col rounded-3xl bg-parchment-50 dark:bg-parchment-900 border border-parchment-300 dark:border-parchment-700 shadow-2xl overflow-hidden animate-fade-up">
+            <div class="px-5 py-4 border-b border-parchment-200 dark:border-parchment-800 flex items-center justify-between">
+                <h3 class="font-devanagari font-bold text-lg text-parchment-900 dark:text-parchment-50 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-saffron-600 dark:text-gold-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                    </svg>
+                    सहेजे गए श्लोक (Saved Study Collection)
+                </h3>
+                <button onclick="closeBookmarksModal()" aria-label="Close Bookmarks" class="p-2 rounded-xl hover:bg-parchment-200 dark:hover:bg-parchment-800 transition-colors">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div id="bookmarksListContainer" class="p-5 overflow-y-auto space-y-3 flex-1"></div>
+        </div>
+    </div>
+    <!-- Cloudflare Turnstile is rendered invisibly only when an AI action is requested. -->
+    <div id="turnstileWidget" class="fixed bottom-0 left-0 w-px h-px overflow-hidden opacity-0 pointer-events-none" aria-hidden="true"></div>
+
+    <!-- ==================== CUSTOM TOAST NOTIFICATION ==================== -->
+    <div id="toastNotification" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-2xl bg-parchment-900 dark:bg-parchment-100 text-parchment-50 dark:text-parchment-950 text-xs sm:text-sm font-medium shadow-xl transition-all max-w-[90vw]">
+        <span id="toastMessage"></span>
+    </div>
+
+    <!-- API client loads before the main application code. -->
+    <script src="/assets/js/api-client.js"></script>
+    <script src="/assets/js/app.js"></script>
+
+    <!-- ==================== COSMIC INTRO CONTROLLER ==================== -->
+    <script>
+(function () {
+    const VISHNU_IMG = ""; // Optional custom Vishnu image URL / data-URI
+    const $ = id => document.getElementById(id);
+    const intro = $("intro");
+    const cv = $("stars");
+    const nm = $("nm");
+    const goBtn = $("go");
+    const skipBtn = $("skipIntroBtn");
+    if (!intro || !cv || !nm) return;
+
+    const cx = cv.getContext("2d");
+    const RM = window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+    let W = 0, H = 0;
+    let sp = RM ? 0.6 : 45;
+    let tgt = RM ? 0.6 : 2.2;
+    let gone = false;
+    let started = false;
+    let rafId = null;
+    let stageTimer = null;
+    let endTimer = null;
+    let focusTimer = null;
+    let userName = "";
+    const stars = [];
+
+    function resizeCanvas() {
+        W = cv.width = window.innerWidth;
+        H = cv.height = window.innerHeight;
+    }
+
+    function spawnStar(s, z) {
+        s.x = (Math.random() - 0.5) * 2600;
+        s.y = (Math.random() - 0.5) * 2600;
+        s.z = z || Math.random() * 1200 + 1;
+        s.h = [190, 265, 40, 200][Math.floor(Math.random() * 4)];
+    }
+
+    for (let i = 0; i < 420; i++) {
+        const s = {};
+        spawnStar(s);
+        stars.push(s);
+    }
+
+    function renderFrame() {
+        if (gone) return;
+        cx.fillStyle = "rgba(5,7,20," + (sp > 8 ? 0.3 : 0.55) + ")";
+        cx.fillRect(0, 0, W, H);
+        sp += (tgt - sp) * 0.04;
+        for (const s of stars) {
+            const k = 350;
+            const px = (s.x / s.z) * k + W / 2;
+            const py = (s.y / s.z) * k + H / 2;
+            s.z -= sp;
+            if (s.z < 1) {
+                spawnStar(s, 1200);
+                continue;
+            }
+            const q = 1 - s.z / 1200;
+            cx.strokeStyle = "hsl(" + s.h + ",90%," + (62 + q * 30) + "%)";
+            cx.lineWidth = 0.5 + q * 2;
+            cx.beginPath();
+            cx.moveTo(px, py);
+            cx.lineTo((s.x / s.z) * k + W / 2, (s.y / s.z) * k + H / 2);
+            cx.stroke();
+        }
+        rafId = requestAnimationFrame(renderFrame);
+    }
+
+    function startIntroFlow(forceReplay) {
+        const savedName = (localStorage.getItem(USER_NAME_STORAGE) || "").trim();
+        if (!forceReplay && savedName) {
+            gone = true;
+            intro.classList.add("hidden-intro");
+            document.documentElement.classList.remove("lk");
+            const w = $("who");
+            if (w) w.textContent = "🙏 " + savedName;
+            return;
+        }
+        clearTimeout(stageTimer);
+        clearTimeout(endTimer);
+        clearTimeout(focusTimer);
+        if (rafId) cancelAnimationFrame(rafId);
+        gone = false;
+        started = false;
+        sp = RM ? 0.6 : 45;
+        tgt = RM ? 0.6 : 2.2;
+        nm.value = savedName || "";
+        intro.classList.remove("hidden-intro", "out", "warp");
+        $("s1").classList.add("on");
+        $("s2").classList.remove("on");
+        const barFill = intro.querySelector(".bar i");
+        if (barFill) {
+            barFill.style.animation = "none";
+            void barFill.offsetWidth;
+            barFill.style.animation = "";
+        }
+        document.documentElement.classList.add("lk");
+        resizeCanvas();
+        window.addEventListener("resize", resizeCanvas);
+        try { renderFrame(); } catch (_) { }
+        focusTimer = setTimeout(() => {
+            const cu = $("cu");
+            if (!gone && !started && (!cu || !cu.classList.contains("on"))) {
+                nm.focus({ preventScroll: true });
+            }
+        }, 1450);
+    }
+
+    function enterApp() {
+        if (started || gone) return;
+        userName = nm.value.trim();
+        if (!userName) {
+            nm.classList.add("bad");
+            setTimeout(() => nm.classList.remove("bad"), 450);
+            nm.focus();
+            return;
+        }
+        started = true;
+        nm.blur();
+        localStorage.setItem(USER_NAME_STORAGE, userName);
+        intro.classList.add("warp");
+        tgt = RM ? 0.6 : 70;
+        stageTimer = setTimeout(() => {
+            if (gone) return;
+            $("s1").classList.remove("on");
+            $("s2").classList.add("on");
+            $("hi").textContent = "नमस्ते, " + userName + " 🙏";
+            tgt = 1.4;
+            if (VISHNU_IMG) {
+                const im = new Image();
+                im.id = "vs";
+                im.alt = "Bhagwan Vishnu";
+                im.src = VISHNU_IMG;
+                const oldSvg = $("vs");
+                if (oldSvg) oldSvg.replaceWith(im);
+            }
+            endTimer = setTimeout(() => finishIntro(false), 3600);
+        }, RM ? 120 : 850);
+    }
+
+    function finishIntro(wasSkipped) {
+        if (gone) return;
+        gone = true;
+        clearTimeout(stageTimer);
+        clearTimeout(endTimer);
+        clearTimeout(focusTimer);
+        if (rafId) cancelAnimationFrame(rafId);
+        window.removeEventListener("resize", resizeCanvas);
+        const typed = nm.value.trim() || localStorage.getItem(USER_NAME_STORAGE) || "";
+        if (typed) {
+            userName = typed;
+            localStorage.setItem(USER_NAME_STORAGE, typed);
+        }
+        intro.classList.add("out");
+        document.documentElement.classList.remove("lk");
+        const w = $("who");
+        if (w && userName) w.textContent = "🙏 " + userName;
+        if (!wasSkipped && userName) {
+            try { showToast("स्वागत है, " + userName + " 🙏"); } catch (_) { }
+        }
+        setTimeout(() => {
+            if (gone) intro.classList.add("hidden-intro");
+        }, 800);
+    }
+
+    goBtn.addEventListener("click", enterApp);
+    nm.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.keyCode === 13) {
+            e.preventDefault();
+            enterApp();
+        }
+    });
+    skipBtn.addEventListener("click", () => finishIntro(true));
+
+    // Expose replayIntro globally for footer button
+    window.replayIntro = function () {
+        startIntroFlow(true);
+    };
+    startIntroFlow(false);
+})();
+    </script>
+
+    <!-- ==================== CONTACT US MODAL CONTROLLER ==================== -->
+    <script>
+(function () {
+    var cu = document.getElementById("cu");
+    if (!cu) return;
+    function set(v) {
+        cu.classList.toggle("on", v);
+        cu.setAttribute("aria-hidden", v ? "false" : "true");
+        if (v) {
+            var xBtn = cu.querySelector(".cu-x");
+            if (xBtn) xBtn.focus();
+        }
+    }
+    document.addEventListener("click", function (e) {
+        var t = e.target;
+        if (t && t.closest && t.closest("[data-cu]")) {
+            e.preventDefault();
+            set(true);
+            return;
+        }
+        if (cu.classList.contains("on") && (t === cu || (t && t.closest && t.closest("[data-cu-close]")))) {
+            set(false);
+        }
+    });
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && cu.classList.contains("on")) set(false);
+    });
+})();
+    </script>
+</body>
+</html>
