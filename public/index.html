@@ -834,7 +834,7 @@ html.lk, html.lk body {
             <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                 <!-- Personalized User Pill -->
                 <button id="who" type="button" onclick="changeUserName()" title="नाम बदलें (Click to change name)"></button>
-<!-- Saved Bookmarks Drawer Toggle -->
+                <!-- Saved Bookmarks Drawer Toggle -->
                 <button onclick="openBookmarksModal()" class="relative inline-flex items-center gap-1.5 sm:gap-2 px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl bg-parchment-100 dark:bg-parchment-900 hover:bg-parchment-200 dark:hover:bg-parchment-800 border border-parchment-300/80 dark:border-parchment-800 text-xs sm:text-sm font-medium transition-all active:scale-95">
                     <svg class="w-4 h-4 text-saffron-600 dark:text-gold-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
@@ -958,8 +958,8 @@ html.lk, html.lk body {
                 </div>
             </div>
 
-            <!-- Configuration Bar -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-parchment-200 dark:border-parchment-800">
+            <!-- Configuration Bar (Updated to 3 columns, model preference hidden) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2 border-t border-parchment-200 dark:border-parchment-800">
                 <div class="space-y-1">
                     <label for="outputLang" class="block text-[11px] font-semibold uppercase tracking-wider text-parchment-800/65 dark:text-parchment-300/65">
                         व्याख्या भाषा (Output Language)
@@ -996,16 +996,12 @@ html.lk, html.lk body {
                     </select>
                 </div>
 
-                <div class="space-y-1">
-                    <label for="modelPreference" class="block text-[11px] font-semibold uppercase tracking-wider text-parchment-800/65 dark:text-parchment-300/65">
-                        AI मॉडल (AI Model)
-                    </label>
-                    <select id="modelPreference" class="w-full rounded-xl bg-parchment-50 dark:bg-parchment-950 border border-parchment-300 dark:border-parchment-800 px-3 py-2.5 text-sm font-medium outline-none focus:border-saffron-500 dark:focus:border-gold-400">
+                <!-- Hidden AI Model selector to preserve functionality without cluttering the UI -->
+                <div class="hidden">
+                    <select id="modelPreference">
                         <option value="flash" selected>Gemini 3.8 Flash</option>
                     </select>
-                    <p id="modelPreferenceNote" class="text-[10px] leading-snug text-parchment-700/70 dark:text-parchment-300/65">
-                        केवल Gemini 3.8 Flash मॉडल समर्थित है। Google की Free Tier quota और rate limits लागू होंगी।
-                    </p>
+                    <p id="modelPreferenceNote"></p>
                 </div>
             </div>
 
@@ -1056,7 +1052,7 @@ html.lk, html.lk body {
         <section id="errorSection" class="hidden rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/70 p-5 text-center space-y-3 animate-fade-up">
             <p id="errorMessageText" class="text-sm sm:text-base font-medium text-red-800 dark:text-red-300 whitespace-pre-line"></p>
             <div class="flex flex-wrap items-center justify-center gap-2.5">
-<button onclick="analyzeScripture()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition-colors">
+                <button onclick="analyzeScripture()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition-colors">
                     पुनः प्रयास करें (Retry)
                 </button>
             </div>
