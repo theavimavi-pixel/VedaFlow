@@ -4,7 +4,7 @@
  * Security model:
  * - Gemini credentials live only in Worker secrets.
  * - The browser can call only the fixed /api/generate endpoint.
- * - Model names are configured server-side, never supplied by visitors.
+ * - Model fallback chains ensure high availability across tiers.
  * - Turnstile is verified server-side before every Gemini request.
  * - No per-user/day/month usage quota is imposed by this application.
  */
@@ -14,8 +14,32 @@ const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models
 const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const MAX_REQUEST_BYTES = 256 * 1024;
 const MAX_TEXT_CHARACTERS = 60_000;
-const DEFAULT_FLASH_MODEL = "gemini-3.8-flash";
-const DEFAULT_TTS_MODEL = "gemini-3.8-flash-tts";
+
+// Text fallback chain exactly as configured in ArshaBodh
+const TEXT_MODELS = [
+  "gemini-3.8-flash",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-pro-preview",
+  "gemini-3.1-flash-lite",
+  "gemini-3-flash-preview",
+  "gemini-2.5-pro",
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-2.0-flash",
+  "gemini-2.0-flash-lite",
+  "gemini-1.5-pro",
+  "gemini-1.5-flash"
+];
+
+// TTS fallback chain exactly as configured in ArshaBodh
+const TTS_MODELS = [
+  "gemini-3.8-flash-tts",
+  "gemini-3.8-flash-lite-tts",
+  "gemini-3.1-flash-tts-preview",
+  "gemini-2.5-pro-preview-tts",
+  "gemini-2.5-flash-preview-tts"
+];
 
 export default {
   async fetch(request, env, ctx) {
@@ -48,7 +72,7 @@ export default {
         freeAccess: true,
         advertising: false,
         applicationUsageCaps: false,
-        defaultModel: "flash",
+        defaultModel: TEXT_MODELS[0],
         flashModelLabel: "Gemini 3.8 Flash",
       }, 200, origin);
     }
@@ -96,7 +120,6 @@ export default {
 
     const task = body?.task;
     const payload = body?.payload;
-    const modelTier = "flash";
     if (!["text", "speech"].includes(task) || !isValidGeminiPayload(payload)) {
       return json({ error: "अनुरोध में आवश्यक जानकारी उपलब्ध नहीं है।" }, 400, origin);
     }
@@ -119,73 +142,77 @@ export default {
       return json({ error: "सुरक्षा सत्यापन पूरा नहीं हुआ। कृपया पुनः प्रयास करें।" }, 403, origin);
     }
 
+    // Determine model list based on task & custom environment overrides
+    const modelCandidates = task === "speech"
+      ? (env.GEMINI_TTS_MODEL ? [env.GEMINI_TTS_MODEL, ...TTS_MODELS] : TTS_MODELS)
+      : (env.GEMINI_FLASH_MODEL ? [env.GEMINI_FLASH_MODEL, ...TEXT_MODELS] : TEXT_MODELS);
 
-    const model = task === "speech"
-      ? (env.GEMINI_TTS_MODEL || DEFAULT_TTS_MODEL)
-      : DEFAULT_FLASH_MODEL;
+    let lastError = null;
+    let successfulResponseData = null;
 
-    const startedAt = Date.now();
-    let upstream;
-    try {
-      upstream = await fetch(`${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": env.GEMINI_API_KEY
-        },
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(110_000)
-      });
-    } catch (error) {
-      console.log(JSON.stringify({ requestId, task, model, status: "network_error", durationMs: Date.now() - startedAt }));
-      const message = error?.name === "TimeoutError"
-        ? "Gemini सेवा से उत्तर आने में अधिक समय लगा। कृपया पुनः प्रयास करें।"
-        : "Gemini सेवा से संपर्क नहीं हो सका। कृपया कुछ देर बाद पुनः प्रयास करें।";
-      return json({ error: message, requestId }, 502, origin);
-    }
+    for (const model of new Set(modelCandidates)) {
+      const startedAt = Date.now();
+      try {
+        const upstream = await fetch(`${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": env.GEMINI_API_KEY
+          },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(25_000)
+        });
 
-    const responseText = await upstream.text();
-    let responseData;
-    try {
-      responseData = JSON.parse(responseText);
-    } catch {
-      responseData = null;
-    }
+        const responseText = await upstream.text();
+        let responseData;
+        try {
+          responseData = JSON.parse(responseText);
+        } catch {
+          responseData = null;
+        }
 
-    console.log(JSON.stringify({
-      requestId,
-      task,
-      modelTier: task === "text" ? modelTier : "speech",
-      model,
-      status: upstream.status,
-      durationMs: Date.now() - startedAt
-    }));
+        console.log(JSON.stringify({
+          requestId,
+          task,
+          model,
+          status: upstream.status,
+          durationMs: Date.now() - startedAt
+        }));
 
-    if (!upstream.ok) {
-      const status = upstream.status;
-      const upstreamMessage = responseData?.error?.message || "";
-      let message = "AI उत्तर तैयार नहीं हो सका। कृपया पुनः प्रयास करें।";
+        if (upstream.ok && responseData) {
+          successfulResponseData = responseData;
+          break; // Model worked, exit fallback chain
+        }
 
-      if (status === 429) {
-        message = "Gemini के निःशुल्क स्तर की वर्तमान quota/rate limit पूरी हो गई है। कुछ समय बाद पुनः प्रयास करें।";
-      } else if (status === 403) {
-        message = "इस Gemini मॉडल या प्रोजेक्ट को अभी अनुमति नहीं मिली है। Google AI Studio में free-tier model access जांचें।";
-      } else if (status === 404) {
-        message = "कॉन्फ़िगर किया गया Gemini मॉडल उपलब्ध नहीं है। व्यवस्थापक को Worker model setting जांचनी होगी।";
-      } else if (status >= 500) {
-        message = "Gemini सेवा अभी व्यस्त है। कृपया कुछ देर बाद पुनः प्रयास करें।";
-      } else if (status === 400 && upstreamMessage) {
-        message = "Gemini ने अनुरोध अस्वीकार किया। कृपया इनपुट जांचें और पुनः प्रयास करें।";
+        // If model is 404 (unavailable/deprecated) or 429/500/503 (rate limited/busy), try next
+        if (upstream.status === 404 || upstream.status === 429 || upstream.status >= 500) {
+          lastError = { status: upstream.status, data: responseData };
+          continue;
+        }
+
+        // If client error 400, return immediately
+        const upstreamMessage = responseData?.error?.message || "";
+        return json({
+          error: upstreamMessage || "Gemini ने अनुरोध अस्वीकार किया। कृपया इनपुट जांचें।",
+          requestId
+        }, 400, origin);
+
+      } catch (err) {
+        lastError = { status: 502, err };
+        continue;
       }
-
-      return json({ error: message, requestId }, status >= 400 && status < 600 ? status : 502, origin);
     }
 
-    if (!responseData) {
-      return json({ error: "Gemini से अमान्य उत्तर प्राप्त हुआ।", requestId }, 502, origin);
+    if (successfulResponseData) {
+      return json(successfulResponseData, 200, origin);
     }
 
-    return json(responseData, 200, origin);
+    let failureMessage = "AI सेवा अभी व्यस्त है। कृपया कुछ देर बाद पुनः प्रयास करें।";
+    if (lastError?.status === 429) {
+      failureMessage = "Gemini के निःशुल्क स्तर की वर्तमान quota/rate limit पूरी हो गई है। कुछ समय बाद पुनः प्रयास करें।";
+    }
+
+    return json({ error: failureMessage, requestId }, lastError?.status || 502, origin);
   }
 };
 
@@ -195,8 +222,6 @@ function isAllowedOrigin(origin, allowedOrigin, env, request) {
     return origin === "http://localhost:8788" || origin === "http://127.0.0.1:8788";
   }
 
-  // Same-origin GET fetches may omit the Origin header. Accept only an
-  // explicitly same-origin browser request whose host matches configuration.
   if (!origin && request?.method === "GET") {
     const requestHost = new URL(request.url).host;
     if (allowedOrigin && !allowedOrigin.includes("REPLACE-WITH") &&
@@ -258,14 +283,14 @@ function countPromptCharacters(payload) {
 
 async function verifyTurnstile(token, request, env) {
   if (!token) return { success: false };
-  const form = new FormData();
-  form.set("secret", env.TURNSTILE_SECRET);
-  form.set("response", token);
-  const remoteIp = request.headers.get("CF-Connecting-IP");
-  if (remoteIp) form.set("remoteip", remoteIp);
+  const data = { secret: env.TURNSTILE_SECRET, response: token };
 
   try {
-    const response = await fetch(TURNSTILE_VERIFY_URL, { method: "POST", body: form });
+    const response = await fetch(TURNSTILE_VERIFY_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    });
     if (!response.ok) return { success: false };
     const result = await response.json();
     const requestHost = new URL(request.url).hostname;
